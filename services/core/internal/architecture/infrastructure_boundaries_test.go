@@ -71,6 +71,7 @@ func TestAllowedOuterInfrastructure(t *testing.T) {
 	sources := map[string]string{
 		"providers/kiwoom/kiwoom.go":                         `package kiwoom;import ledger "omni-folio/services/core/internal/modules/ledger/contracts";type Snapshot=ledger.BrokerSnapshot`,
 		"providers/kiwoom/values.go":                         `package kiwoom;import market "omni-folio/services/core/internal/modules/marketdata/contracts";type Series=market.Series`,
+		"providers/toss/market_data.go":                      `package toss;import market "omni-folio/services/core/internal/modules/marketdata/contracts";type Series=market.MarketDataSeries`,
 		"modules/maintenance/construction/cli.go":            `package construction;import "context";import c "omni-folio/services/core/internal/modules/maintenance/contracts";type Session interface{Migrations()c.Migrations;Backups()c.Backups;Close()error};type CLIResources interface{Open(string)(Session,error);OpenExisting(string)(Session,error);VerifyManifest(context.Context,string,string,string)error}`,
 		"composition/sdk.go":                                 `package composition;import sdk "omni-folio/services/core/internal/providers/kiwoom";var pacer=sdk.NewMockReadPacer`,
 		"modules/ledger/compose_identifiers.go":              `package ledger;import d "omni-folio/services/core/internal/modules/ledger/internal/domain";func ComposeIdentifiers()func(string)string{return d.InstrumentIDForSymbol}`,

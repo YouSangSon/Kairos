@@ -142,6 +142,7 @@
 ## Later, only after gates
 
 - [ ] 토스증권 Open API read-only adapter
+  - [x] G4AB 자격증명 없는 토큰·전송·캔들 계약: 토스 일봉·1분봉을 키움과 같은 시세 형태로 정규화하고 cursor 겹침·진행, 500봉 상한, 시각·금액 검증과 오류 redaction을 합성 응답으로 검증했다. 실제 호출·계좌 읽기·rate-limit 실측은 남아 있다. [계약과 검증 범위](gates/g4ab-toss-candle-contract.md)
 - [ ] PostgreSQL maintenance migration
 - [ ] G6 통과 후 Kind + Podman 로컬 검증을 포함한 Kubernetes deployment adapter
 - [ ] limited live 자동매매

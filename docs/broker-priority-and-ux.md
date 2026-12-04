@@ -127,6 +127,14 @@
 - 키움 K1이 통과한 뒤 계좌 목록, 보유 주식, 시세·캔들, 실시간 체결·호가를 같은 canonical contract에 연결한다.
 - 허용 IP, `X-Tossinvest-Account`, 동적 rate-limit header, WebSocket 연결·구독 한도를 provider 내부에서 처리한다.
 
+#### G4AB Toss candle synthetic contract
+
+- 기준은 토스증권 Open API 1.2.32다. 2026-12-04에 공개 OpenAPI와 버전·토큰·캔들 스키마가 같음을 확인했다. 명세 사본은 저장소에 두지 않는다.
+- `providers/toss`가 OAuth client credentials 토큰(form-urlencoded, `expires_in` 초, 재발급 시 이전 token 무효), 고정 host GET, 401 1회 재발급, 무재시도 오류 분류를 맡는다. 오류에는 분류와 안전한 provider code만 남기고 message·requestId·data는 버린다.
+- `GET /api/v1/candles`의 `1d`·`1m`을 `adjusted=true`로 읽어 키움과 같은 `MarketDataSeries`(`provider_adjusted`, `XKRX`, 최신 500봉)로 정규화한다. `XKRX`는 상장 시장이고, 캔들이 KRX 단독인지 KRX+NXT 통합 체결인지는 명세에 없어 연결 전에 실제 응답으로 확인한다. inclusive `before` cursor의 겹침은 같은 값만 합치고, cursor 봉이 다음 page에서 빠지거나 cursor가 뒤로 가지 않으면 거절한다.
+- 토스는 1분봉 라벨을 봉 종료 시각, 일봉을 현지 자정으로 문서화한다. `At`은 이 라벨을 UTC로 바꾼 값이며 봉 시작이나 완료를 주장하지 않는다.
+- 자격증명, 실제 호출, CLI·route·persistence, rate-limit pacing, 미국 종목, 웹소켓은 포함하지 않는다. 실행 증거는 [`../gates/g4ab-toss-candle-contract.md`](../gates/g4ab-toss-candle-contract.md)에 기록한다.
+
 ### T2 — 토스 주문
 
 - 공식 별도 sandbox가 확인되기 전에는 주문 계획, risk 결과, 예상 비용과 shadow intent까지만 자동 검증한다.

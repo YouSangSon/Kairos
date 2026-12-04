@@ -32,6 +32,7 @@ func TestModuleGateRejectsBoundaryViolations(t *testing.T) {
 		{"ordinary migration authority", "modules/ledger/internal/adapters/sqlite/a.go", `package sqlite;func migrate(){registry.MigrationStarter()}`, "migration authority"},
 		{"ordinary migration config", "modules/ledger/compose.go", `package ledger;import o "omni-folio/services/core/internal/storage/observation";type Config struct{Migration *o.MigrationStarter};func Compose(){}`, "scoped capability"},
 		{"provider business import", "providers/kiwoom/a.go", `package kiwoom;import _ "omni-folio/services/core/internal/modules/trading/contracts"`, "business module"},
+		{"toss contract import outside market data file", "providers/toss/toss.go", `package toss;import _ "omni-folio/services/core/internal/modules/marketdata/contracts"`, "business module"},
 		{"nested domain database", "modules/ledger/internal/domain/nested/a.go", `package nested; import _ "database/sql"`, "forbidden database/sql"},
 		{"nested domain clock", "modules/ledger/internal/domain/nested/a.go", `package nested; import clock "time"; var now=clock.Now`, "impure time.Now"},
 		{"application context timer", "modules/ledger/internal/application/a.go", `package application;import "context";var timer=context.WithTimeout`, "creates clock"},

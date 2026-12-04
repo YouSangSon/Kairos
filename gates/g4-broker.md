@@ -19,7 +19,7 @@
 15. G4R credential-free Kiwoom `0B` realtime-price frame contract.
 16. G4V/K2B3 provider/mode-bound credential-free LIMIT dispatch capability port.
 17. K2B credentialed mock observation, query transport and lookup recovery.
-18. Toss Securities read-only adapter using the same canonical contracts.
+18. Toss Securities read-only adapter using the same canonical contracts: G4AB credential-free candle contract first.
 
 ## Pass when
 
@@ -63,4 +63,5 @@
 - G4O passes inclusive last-received-bar-relative range filtering with one selected subset for chart semantics and the exact OHLCV table. A 375px·200% test covers selected/button semantics and labeled tap targets without another API or dependency.
 - G4Q passes synthetic `ka10079` request/response normalization on the existing closed read transport. Provider messages remain private and malformed, unordered, same-second price-ambiguous, future or empty evidence cannot become a quote.
 - G4R passes a synthetic single-symbol registration and strict 1 MiB/100-entry `REAL` frame parser using only stdlib JSON. Invalid frame entries, numeric JSON prices, duplicate-clock price ambiguity and trailing payloads fail closed without partial output; unknown exchange FID values never become venue claims.
+- G4AB passes the credential-free Toss OAuth/GET transport and `1d`/`1m` candle normalization into the existing `MarketDataSeries`. Synthetic tests cover token reuse and one 401 refresh, unretried 400/403/404/429/5xx classification without provider messages, inclusive-cursor overlap, missing-overlap rejection and progress, the 500-bar and 8-page caps, and strict time/decimal/OHLC/currency checks. `XKRX` names the listing only: whether Toss candles aggregate KRX-only or KRX+NXT trades is undocumented and must be observed before wiring. No credential, Toss request, route, persistence or account read was added.
 - G4 remains open: real Kiwoom candle/realtime behavior, scheduled credentialed persistence, full broker/ledger reconciliation, physical-device profile, manual VoiceOver/TalkBack, K2B credentialed observation/unknown correlation/public mutation UI/broker-coupled risk, and every live-order gate are unproven.
