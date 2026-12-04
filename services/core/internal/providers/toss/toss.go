@@ -67,6 +67,7 @@ func (e *TossError) Error() string {
 type Client struct {
 	clientID     string
 	clientSecret string
+	aliasKey     []byte
 	transport    http.RoundTripper
 	now          func() time.Time
 
@@ -75,20 +76,30 @@ type Client struct {
 	tokenExpiresAt time.Time
 }
 
-func NewClient(clientID, clientSecret string) (*Client, error) {
-	if clientID == "" || clientSecret == "" {
+// NewClient needs an alias key of at least 32 bytes; account numbers and order
+// IDs leave the client only as keyed HMAC aliases.
+func NewClient(clientID, clientSecret string, aliasKey []byte) (*Client, error) {
+	if clientID == "" || clientSecret == "" || len(aliasKey) < 32 {
 		return nil, &TossError{Kind: "invalid_config"}
 	}
-	return &Client{clientID: clientID, clientSecret: clientSecret, transport: http.DefaultTransport, now: time.Now}, nil
+	return &Client{
+		clientID: clientID, clientSecret: clientSecret, aliasKey: append([]byte(nil), aliasKey...),
+		transport: http.DefaultTransport, now: time.Now,
+	}, nil
 }
 
-func (c *Client) get(ctx context.Context, operation, path string, query url.Values, destination any) error {
+func (c *Client) get(ctx context.Context, operation, path string, query url.Values, account http.Header, destination any) error {
 	token, err := c.token(ctx)
 	if err != nil {
 		return err
 	}
 	for attempt := 0; ; attempt++ {
-		headers := http.Header{"Authorization": {"Bearer " + token}, "Accept": {"application/json"}}
+		headers := account.Clone()
+		if headers == nil {
+			headers = http.Header{}
+		}
+		headers.Set("Authorization", "Bearer "+token)
+		headers.Set("Accept", "application/json")
 		response, body, err := c.roundTrip(ctx, operation, http.MethodGet, path+"?"+query.Encode(), nil, headers)
 		if err != nil {
 			return err
