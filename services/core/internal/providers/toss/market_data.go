@@ -67,7 +67,7 @@ func (c *Client) Candles(ctx context.Context, symbol, interval string) (*market.
 			query.Set("before", beforeRaw)
 		}
 		var result tossCandlePage
-		if err := c.get(ctx, "candles", tossCandlesPath, query, &result); err != nil {
+		if err := c.get(ctx, "candles", tossCandlesPath, query, nil, &result); err != nil {
 			return nil, err
 		}
 		if result.Candles == nil {

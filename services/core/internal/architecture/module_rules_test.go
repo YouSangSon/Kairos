@@ -111,7 +111,8 @@ func moduleImportViolation(relative, name string) string {
 	}
 	if owner == "" {
 		sdkDTO := relative == "providers/kiwoom/kiwoom.go" && name == internalPrefix+"modules/ledger/contracts" || relative == "providers/kiwoom/values.go" && name == internalPrefix+"modules/marketdata/contracts" ||
-			relative == "providers/toss/market_data.go" && name == internalPrefix+"modules/marketdata/contracts"
+			relative == "providers/toss/market_data.go" && name == internalPrefix+"modules/marketdata/contracts" ||
+			relative == "providers/toss/account.go" && name == internalPrefix+"modules/ledger/contracts"
 		if (strings.HasPrefix(relative, "providers/") || strings.HasPrefix(relative, "transport/")) && target != "" && !sdkDTO {
 			return "provider SDK imports business module " + name
 		}

@@ -103,7 +103,8 @@ G4 Kiwoom read-only -> charts/realtime -> Kiwoom mock order
 ├─ G4AA explicit mock candle capture with request/raw-time/fetch provenance for research
 ├─ K2B Kiwoom mock-order broker transport and lookup recovery
 └─ then Toss Securities read-only as the second adapter
-   └─ G4AB Toss credential-free OAuth transport and candle contract
+   ├─ G4AB Toss credential-free OAuth transport and candle contract
+   └─ G4AC Toss credential-free account snapshot contract
    |
 G5 paper -> shadow -> canary -> limited live
    |

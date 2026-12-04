@@ -143,6 +143,7 @@
 
 - [ ] 토스증권 Open API read-only adapter
   - [x] G4AB 자격증명 없는 토큰·전송·캔들 계약: 토스 일봉·1분봉을 키움과 같은 시세 형태로 정규화하고 cursor 겹침·진행, 500봉 상한, 시각·금액 검증과 오류 redaction을 합성 응답으로 검증했다. 실제 호출·계좌 읽기·rate-limit 실측은 남아 있다. [계약과 검증 범위](gates/g4ab-toss-candle-contract.md)
+  - [x] G4AC 자격증명 없는 계좌 스냅샷 계약: BROKERAGE 계좌 하나의 국내 보유와 미체결 주문을 키움과 같은 스냅샷 형태로 정규화하고, 계좌·주문은 alias와 마스킹으로만 내보낸다. 토스가 주지 않는 현금·대출·매도가능수량은 비워 두고 항상 불완전으로 표시한다. 실제 호출, 저장·대조 연결, 미국 보유는 남아 있다. [계약과 검증 범위](gates/g4ac-toss-account-snapshot-contract.md)
 - [ ] PostgreSQL maintenance migration
 - [ ] G6 통과 후 Kind + Podman 로컬 검증을 포함한 Kubernetes deployment adapter
 - [ ] limited live 자동매매

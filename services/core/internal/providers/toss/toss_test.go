@@ -18,6 +18,8 @@ const (
 	syntheticClientSecret = "synthetic-client-secret-never-print"
 )
 
+var syntheticAliasKey = []byte("synthetic-alias-key-32-bytes-min")
+
 type tossScript struct {
 	t     *testing.T
 	steps []func(*http.Request) *http.Response
@@ -249,13 +251,13 @@ func TestTossGetRejectsNullResultForListDestinations(t *testing.T) {
 		func(*http.Request) *http.Response { return tossResponse(http.StatusOK, nil, `{"result":null}`) },
 	}}
 	var rows []map[string]any
-	err := newSyntheticClient(t, script).get(context.Background(), "list", "/api/v1/list", url.Values{}, &rows)
+	err := newSyntheticClient(t, script).get(context.Background(), "list", "/api/v1/list", url.Values{}, nil, &rows)
 	assertTossErrorKind(t, err, "invalid_response")
 }
 
 func TestTossRejectsInvalidConfiguration(t *testing.T) {
 	for _, credentials := range [][2]string{{"", "secret"}, {"id", ""}} {
-		if _, err := NewClient(credentials[0], credentials[1]); err == nil {
+		if _, err := NewClient(credentials[0], credentials[1], syntheticAliasKey); err == nil {
 			t.Fatalf("accepted credentials %q", credentials)
 		} else {
 			assertTossErrorKind(t, err, "invalid_config")
@@ -268,7 +270,7 @@ func TestTossRejectsInvalidConfiguration(t *testing.T) {
 
 func newSyntheticClient(t *testing.T, transport http.RoundTripper) *Client {
 	t.Helper()
-	client, err := NewClient(syntheticClientID, syntheticClientSecret)
+	client, err := NewClient(syntheticClientID, syntheticClientSecret, syntheticAliasKey)
 	if err != nil {
 		t.Fatal(err)
 	}

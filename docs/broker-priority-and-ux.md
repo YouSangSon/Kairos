@@ -135,6 +135,13 @@
 - 토스는 1분봉 라벨을 봉 종료 시각, 일봉을 현지 자정으로 문서화한다. `At`은 이 라벨을 UTC로 바꾼 값이며 봉 시작이나 완료를 주장하지 않는다.
 - 자격증명, 실제 호출, CLI·route·persistence, rate-limit pacing, 미국 종목, 웹소켓은 포함하지 않는다. 실행 증거는 [`../gates/g4ab-toss-candle-contract.md`](../gates/g4ab-toss-candle-contract.md)에 기록한다.
 
+#### G4AC Toss account snapshot synthetic contract
+
+- `GET /api/v1/accounts`에서 BROKERAGE 계좌가 정확히 하나일 때 그 `accountSeq`를 `X-Tossinvest-Account`로 보내 보유와 `status=OPEN` 미체결을 읽고, 키움과 같은 `BrokerSnapshot`으로 정규화한다. 계좌번호와 주문 ID는 HMAC alias와 끝 4자리 마스킹으로만 나간다.
+- 범위는 KR/KRW다. US/USD는 건너뛰고, 그 밖의 시장·통화나 영문이 섞인 KRX 코드는 포지션이 조용히 빠지지 않도록 읽기를 실패시킨다. 토스는 국내 주문에 SOR(통합)을 요구하므로 `exchange=KRX`는 키움처럼 KRX만 거른 결과가 아니며 NXT 체결분이 섞일 수 있다.
+- 토스는 현금·대출·매도가능수량·비중을 주지 않고, 요약 손익률은 전체 자산을 원화로 환산한 값이며, OPEN 목록은 Open API로 주문할 수 없는 호가 유형을 뺀다. 그래서 스냅샷은 항상 `complete=false`이고 모르는 값은 빈 문자열로 둔다.
+- ledger 저장 검증은 `source=kiwoom`만 받으므로 토스 스냅샷은 저장·대조 화면에 연결하지 않는다. 연결하려면 provider별 검증이 먼저 필요하다. 실행 증거는 [`../gates/g4ac-toss-account-snapshot-contract.md`](../gates/g4ac-toss-account-snapshot-contract.md)에 기록한다.
+
 ### T2 — 토스 주문
 
 - 공식 별도 sandbox가 확인되기 전에는 주문 계획, risk 결과, 예상 비용과 shadow intent까지만 자동 검증한다.
