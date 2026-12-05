@@ -71,7 +71,8 @@ G3 research vertical slice
 ├─ G3.8G offline proposals and local paper workflow subgates
 ├─ G3.8H stored paper policy status API and Flutter view
 ├─ G3.9 stored research report API and Flutter view
-└─ G3AN captured daily observations in shared offline research, structurally barred from paper authority
+├─ G3AN captured daily observations in shared offline research, structurally barred from paper authority
+└─ G3AO immutable market history store and KRX OPEN API daily collector
    |
 G4 Kiwoom read-only -> charts/realtime -> Kiwoom mock order
 ├─ G4A Kiwoom K0 read contract

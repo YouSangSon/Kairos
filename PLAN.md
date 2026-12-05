@@ -145,6 +145,8 @@
   - [x] G4AB 자격증명 없는 토큰·전송·캔들 계약: 토스 일봉·1분봉을 키움과 같은 시세 형태로 정규화하고 cursor 겹침·진행, 500봉 상한, 시각·금액 검증과 오류 redaction을 합성 응답으로 검증했다. 실제 호출·계좌 읽기·rate-limit 실측은 남아 있다. [계약과 검증 범위](gates/g4ab-toss-candle-contract.md)
   - [x] G4AC 자격증명 없는 계좌 스냅샷 계약: BROKERAGE 계좌 하나의 국내 보유와 미체결 주문을 키움과 같은 스냅샷 형태로 정규화하고, 계좌·주문은 alias와 마스킹으로만 내보낸다. 토스가 주지 않는 현금·대출·매도가능수량은 비워 두고 항상 불완전으로 표시한다. 실제 호출, 저장·대조 연결, 미국 보유는 남아 있다. [계약과 검증 범위](gates/g4ac-toss-account-snapshot-contract.md)
   - [ ] G4AD 과거 데이터 깊이 측정: 토스 Keychain 연결과 `market-history-depth` 명령으로 토스(국내·미국)와 키움 mock의 일봉·1분봉 시작 시점을 이분 탐색해 JSON으로 보고한다. 합성 검증은 통과했고, 실제 측정은 사용자가 Keychain 항목을 등록한 뒤 남아 있다. [탐색 계약과 검증 범위](gates/g4ad-market-history-depth.md)
+- [ ] 백테스트용 시장 데이터 이력
+  - [ ] G3AO 시장 데이터 이력 저장소와 KRX 일별 수집기: KRX OPEN API 일별매매정보·종목기본정보·지수 시세를 기준일마다 원문 그대로 원장 밖 불변 파일로 쌓는다. 이어받기, 빈 응답의 14일·뒤 영업일 확인 규칙과 7평일 연속 정지, 하루 호출 장부, 단일 실행 잠금을 합성 응답으로 검증했다. 실제 키로 휴장일 응답과 종목기본정보의 기준일 반영 확인이 남아 있다. [저장 계약과 검증 범위](gates/g3ao-market-history-store.md)
 - [ ] PostgreSQL maintenance migration
 - [ ] G6 통과 후 Kind + Podman 로컬 검증을 포함한 Kubernetes deployment adapter
 - [ ] limited live 자동매매

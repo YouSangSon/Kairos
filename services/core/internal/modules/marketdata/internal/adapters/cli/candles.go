@@ -119,7 +119,7 @@ func runCandles(ctx context.Context, command string, args []string, out io.Write
 
 func describeCandleCapture(symbol, interval string, batch sdk.MockCandleBatch) (kiwoomCandleCapture, error) {
 	invalid := errors.New("invalid candle observations or fetch times")
-	if batch.FetchedAt.Before(batch.FetchStartedAt) {
+	if batch.FetchedAt.Round(0).Before(batch.FetchStartedAt.Round(0)) {
 		return kiwoomCandleCapture{}, invalid
 	}
 	timeEvidence := kiwoomCandleTimeEvidence{

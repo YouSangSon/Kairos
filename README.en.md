@@ -631,6 +631,22 @@ For Toss, prepare a generic password in macOS Keychain Access. The service is `c
 
 `-provider` is `toss` or `kiwoom-mock`, and `-interval` is `1d` or `1m`. Toss also accepts US tickers such as `AAPL`. Each request halves the search window, so one run sends about 40 requests at most, at least one second apart within the process. `oldest` in the JSON output is the oldest bar. Each Toss run issues a new token, which invalidates the previous token for the same client ID. When `oldest_at_search_floor` is `true`, bars exist before 1970-01-01 and the real start is unknown. Providers can change their retention, so a result is an observation at that time. [Search contract and verification scope](gates/g4ad-market-history-depth.md)
 
+### Store raw KRX daily market data
+
+Build Korean daily history for backtests. The command fetches KRX OPEN API daily trading data, listing details, and index prices once per base date (`basDd`), and stores each raw response with its provenance in a separate folder outside the ledger database. Prices are the raw prices published that day, not adjusted prices.
+
+Get an auth key from [KRX Data Marketplace](https://openapi.krx.co.kr) and apply for each API you use. Create a generic password in macOS Keychain Access. The service is `com.omni-folio.krx.openapi.v1` and the account is `credentials`. Its password is a JSON object with only two fields, such as `{"schema_version":"krx-openapi.v1","auth_key":"<auth key>"}`. Renew the key every year.
+
+```sh
+mkdir -m 700 -p ~/omni-folio-history
+(cd services/core && go run . krx-daily-collect \
+  -store ~/omni-folio-history -dataset stk_bydd_trd -from 20100104 -to 20101231)
+```
+
+`-dataset` is one of the daily trading datasets `stk_bydd_trd` (KOSPI), `ksq_bydd_trd` (KOSDAQ), and `knx_bydd_trd` (KONEX), the listing datasets `stk_isu_base_info`, `ksq_isu_base_info`, and `knx_isu_base_info`, or the index datasets `krx_dd_trd`, `kospi_dd_trd`, and `kosdaq_dd_trd`. The command fetches the weekdays in the range oldest first and skips dates already stored, so running the same command again resumes where it stopped. An answer with no rows is stored as a closed day only when the base date is at least 14 days old and a later weekday in the same run answers with rows. Until then it is not stored and is asked again on the next run (`pending`). Seven consecutive empty weekdays stop the run without storing them. `-to` must be before today (KST). To stay under the limit of 10,000 calls per key per day, the folder's call ledger stops at 9,500 calls a day, and `-max-calls` (default 1,000) caps one run. Requests are at least 0.2 seconds apart. When `stop_reason` in the JSON output is `failed`, check `failed_bas_dd` and `failure_kind`, fix the cause, and run again. Stored files are never overwritten, so delete a file to fetch it again. The `backup` command does not cover this folder.
+
+Before a bulk run, fetch a closed day and the next trading day (`-from 20100215 -to 20100216`) and check that `stored_empty` and `stored_with_rows` are each 1. For listing datasets, check that the `body_sha256` values of two distant base dates differ. If they match, KRX ignores the base date and returns the current list, so do not use those files for past analysis. [Storage format and verification scope](gates/g3ao-market-history-store.md)
+
 ### Run cost-aware research on saved daily candles
 
 Use the daily capture above with the existing SMA grid, walk-forward, and final holdout calculation. The last bar has no later bar in the same capture to infer its completion, so it is display-only and excluded from research numbers. Only v2 config is supported, and the capture must have exactly one more row than its train, validation, and holdout counts. The config below requires 121 rows; the public one-row capture example is insufficient.

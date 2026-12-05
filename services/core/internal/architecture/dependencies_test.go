@@ -193,6 +193,14 @@ func inspectDependencies(root string) ([]string, map[string]bool, error) {
 					}
 				}
 			}
+			if pkg, ok := selector.X.(*ast.Ident); ok && imports[pkg.Name] == internalPrefix+"providers/krx" {
+				switch selector.Sel.Name {
+				case "ReadSecret", "DecodeCredentials", "NewClient":
+					if !approvedSDKRead(relative) {
+						violations = append(violations, relative+" references krx read SDK outside private provider/CLI or composition")
+					}
+				}
+			}
 			if selector.Sel.Name == "NewMockOrders" || selector.Sel.Name == "SubmitMockLimitOrder" {
 				if !approvedSDKDispatch(relative, file, selector.Pos(), selector.Sel.Name) || !directCalls[selector] {
 					violations = append(violations, relative+" references mock order SDK outside sealed dispatch adapter")
