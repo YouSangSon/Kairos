@@ -618,6 +618,19 @@ All three arguments are required. The file preserves the exact request, raw prov
 
 For resumable collection, create a private directory with `mkdir -m 700 data/candles/run-001`. In the command above, use `kiwoom-mock-candles-resume` and add `-work ../../data/candles/run-001`. A retry verifies the saved pages using the original base date before appending new observations. A completed capture can be exported offline to a fresh output path. [Restart and correction behavior](docs/architecture/production-and-improvement.md#resumable-candles)
 
+### Measure provider history depth
+
+Find how far back Toss and the Kiwoom mock server serve bars. The command only reads market data and stores nothing.
+
+For Toss, prepare a generic password in macOS Keychain Access. The service is `com.omni-folio.toss.readonly.v1` and the account is `credentials`. Its password is a JSON object with only four fields: `schema_version` (`toss-read.v1`), `client_id`, `client_secret`, and `alias_key_base64` (standard Base64 of 32 bytes). The Kiwoom mock probe uses the Kiwoom item above.
+
+```sh
+(cd services/core && go run . market-history-depth \
+  -provider toss -symbol 005930 -interval 1d)
+```
+
+`-provider` is `toss` or `kiwoom-mock`, and `-interval` is `1d` or `1m`. Toss also accepts US tickers such as `AAPL`. Each request halves the search window, so one run sends about 40 requests at most, at least one second apart within the process. `oldest` in the JSON output is the oldest bar. Each Toss run issues a new token, which invalidates the previous token for the same client ID. When `oldest_at_search_floor` is `true`, bars exist before 1970-01-01 and the real start is unknown. Providers can change their retention, so a result is an observation at that time. [Search contract and verification scope](gates/g4ad-market-history-depth.md)
+
 ### Run cost-aware research on saved daily candles
 
 Use the daily capture above with the existing SMA grid, walk-forward, and final holdout calculation. The last bar has no later bar in the same capture to infer its completion, so it is display-only and excluded from research numbers. Only v2 config is supported, and the capture must have exactly one more row than its train, validation, and holdout counts. The config below requires 121 rows; the public one-row capture example is insufficient.

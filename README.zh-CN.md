@@ -618,6 +618,19 @@ mkdir -p -m 700 data/candles
 
 如需在中断后继续采集，先用 `mkdir -m 700 data/candles/run-001` 创建私有目录。将上面的命令改为 `kiwoom-mock-candles-resume`，并添加 `-work ../../data/candles/run-001`。重新运行时会使用最初的基准日期逐页核对，再追加新的观测值。采集完成后，可以离线导出到新的文件路径。[恢复和数据修订规则](docs/architecture/production-and-improvement.md#resumable-candles)
 
+### 测量数据提供方的历史深度
+
+确认 Toss 和 Kiwoom 模拟服务器最早从何时开始提供 K 线。该命令只读取行情，不保存任何内容。
+
+Toss 需要在 macOS 钥匙串访问中准备一个通用密码项目。服务为 `com.omni-folio.toss.readonly.v1`，账户为 `credentials`。密码保存为仅含四个字段的 JSON：`schema_version`（`toss-read.v1`）、`client_id`、`client_secret` 和 `alias_key_base64`（32 字节的标准 Base64）。Kiwoom 模拟直接使用上面的 Kiwoom 项目。
+
+```sh
+(cd services/core && go run . market-history-depth \
+  -provider toss -symbol 005930 -interval 1d)
+```
+
+`-provider` 为 `toss` 或 `kiwoom-mock`，`-interval` 为 `1d` 或 `1m`。Toss 也接受 `AAPL` 等美国代码。每次请求都会把搜索区间缩小一半，因此一次运行最多约 40 次请求，进程内请求间隔至少 1 秒。输出 JSON 中的 `oldest` 为最早的 K 线。Toss 每次运行都会签发新令牌，同一 client ID 的旧令牌随之失效。`oldest_at_search_floor` 为 `true` 时，1970-01-01 之前也有 K 线，实际起点未知。提供方可能更改保存期限，因此结果是查询时的观测。[搜索契约与验证范围](gates/g4ad-market-history-depth.md)
+
 ### 使用已保存的日线运行扣除成本的研究
 
 将上述日线 capture 用于现有 SMA 参数搜索、walk-forward 和最终 holdout 计算。最后一根 K 线在同一 capture 中没有更晚的 K 线可用于推断其已完成，因此仅用于显示，不计入研究数值。仅支持 v2 配置，行数必须恰好比 train、validation、holdout 的总数多 1。以下配置需要121行，公开的单行 capture 示例不足以运行。

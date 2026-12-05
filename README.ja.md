@@ -618,6 +618,19 @@ mkdir -p -m 700 data/candles
 
 中断後に再開するには、まず `mkdir -m 700 data/candles/run-001` で専用フォルダーを作成します。上のコマンドを `kiwoom-mock-candles-resume` に変更し、`-work ../../data/candles/run-001` を追加してください。再実行すると、最初の基準日で保存済みページを照合してから新しい観測値を追加します。完了した結果はオフラインで新しい出力先に保存できます。[再開と訂正時の動作](docs/architecture/production-and-improvement.md#resumable-candles)
 
+### 提供元の過去データの深さを測定
+
+トスとキウム模擬サーバーが最も古いローソク足をいつから提供するかを確認します。相場データを読むだけで、何も保存しません。
+
+トスでは、macOS のキーチェーンアクセスで汎用パスワード項目を用意します。サービスは `com.omni-folio.toss.readonly.v1`、アカウントは `credentials` です。パスワードには `schema_version`（`toss-read.v1`）、`client_id`、`client_secret`、`alias_key_base64`（32 バイトの標準 Base64）の 4 フィールドだけを持つ JSON を保存します。キウム模擬は上のキウム項目をそのまま使います。
+
+```sh
+(cd services/core && go run . market-history-depth \
+  -provider toss -symbol 005930 -interval 1d)
+```
+
+`-provider` は `toss` または `kiwoom-mock`、`-interval` は `1d` または `1m` です。トスは `AAPL` のような米国ティッカーも受け付けます。リクエストごとに探索範囲を半分にするため、1 回の実行で最大 40 回前後をリクエストし、プロセス内のリクエスト間隔は 1 秒以上です。出力 JSON の `oldest` が最も古い足です。トスは実行ごとに新しいトークンを発行し、同じ client ID の以前のトークンは無効になります。`oldest_at_search_floor` が `true` の場合は 1970-01-01 より前にも足があり、実際の開始は不明です。提供元は保管期間を変更できるため、結果は照会時点の観測です。[探索の契約と検証範囲](gates/g4ad-market-history-depth.md)
+
 ### 保存した日足でコスト控除後の研究を実行
 
 上記の日足 capture を既存の SMA 候補探索・walk-forward・最終 holdout 計算に使います。最後の足は同じ capture 内に後続の足がなく完成を推定できないため、表示のみとし研究の数値から除外します。v2 設定のみを受け付け、行数は train・validation・holdout の合計よりちょうど1行多い必要があります。以下の設定には121行が必要なため、公開の1行 capture 例では実行できません。

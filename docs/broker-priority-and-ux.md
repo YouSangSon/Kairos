@@ -142,6 +142,12 @@
 - 토스는 현금·대출·매도가능수량·비중을 주지 않고, 요약 손익률은 전체 자산을 원화로 환산한 값이며, OPEN 목록은 Open API로 주문할 수 없는 호가 유형을 뺀다. 그래서 스냅샷은 항상 `complete=false`이고 모르는 값은 빈 문자열로 둔다.
 - ledger 저장 검증은 `source=kiwoom`만 받으므로 토스 스냅샷은 저장·대조 화면에 연결하지 않는다. 연결하려면 provider별 검증이 먼저 필요하다. 실행 증거는 [`../gates/g4ac-toss-account-snapshot-contract.md`](../gates/g4ac-toss-account-snapshot-contract.md)에 기록한다.
 
+#### G4AD market history depth probe
+
+- `market-history-depth`가 토스 production과 키움 mock에 시세만 물어 가장 오래된 일봉·1분봉을 찾는다. 토스는 포함 cursor `before`를 초 단위로, 키움은 `base_dt`를 날짜 단위로 이분 탐색한다. 결과는 stdout JSON 한 건이고 저장하지 않는다.
+- 토스 자격증명은 Keychain 항목 `com.omni-folio.toss.readonly.v1`/`credentials`에서 Go만 읽는다. Keychain 읽기 코드는 키움과 같은 `providers/keychain`을 쓴다.
+- 토스의 실제 rate limit을 모르므로 키움 mock과 같은 프로세스 pacer로 요청 간격을 1초 이상 둔다. 실행 증거는 [`../gates/g4ad-market-history-depth.md`](../gates/g4ad-market-history-depth.md)에 기록한다.
+
 ### T2 — 토스 주문
 
 - 공식 별도 sandbox가 확인되기 전에는 주문 계획, risk 결과, 예상 비용과 shadow intent까지만 자동 검증한다.

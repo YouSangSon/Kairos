@@ -6,7 +6,7 @@ Scope: 자격증명, 실제 토스 호출, CLI·route·persistence 없이 토스
 
 ## Contract
 
-- 패키지는 `services/core/internal/providers/toss`다. `NewClient(clientID, clientSecret, aliasKey)`는 자격증명을 인자로만 받는다. alias key는 [G4AC](g4ac-toss-account-snapshot-contract.md)의 계좌 alias에 쓴다. Keychain, 환경변수, CLI, HTTP route, scheduler에 연결하지 않는다.
+- 패키지는 `services/core/internal/providers/toss`다. `NewClient(Config)`는 자격증명을 `Config`(client ID·secret·alias key, 선택적 transport·clock)로만 받는다. alias key는 [G4AC](g4ac-toss-account-snapshot-contract.md)의 계좌 alias에 쓴다. 이 leaf는 Keychain, 환경변수, CLI, HTTP route, scheduler에 연결하지 않는다. Keychain 읽기와 깊이 측정 CLI는 [G4AD](g4ad-market-history-depth.md)가 더한다.
 - 토큰: `POST https://openapi.tossinvest.com/oauth2/token`에 form-urlencoded `grant_type=client_credentials`, `client_id`, `client_secret`을 보낸다. `token_type`은 Bearer, `access_token`은 8 KiB 이하 b64token 문자, `expires_in`은 1초~31일이어야 한다. 만료는 요청 시작 시각 기준이고 30초 여유 전까지 재사용한다. 토스는 재발급할 때 이전 token을 무효로 하므로 client ID마다 `Client` 하나를 공유해야 한다.
 - 전송: 고정 host의 GET만 쓰고 redirect를 따르지 않는다. 호출별 제한은 10초, 응답은 1 MiB까지다. 401이면 같은 token일 때만 무효화하고 한 번 재발급해 다시 시도한다. 400·403·404·429·5xx와 그 밖의 상태는 재시도하지 않고 `TossError{Kind, Operation, HTTPStatus, ProviderCode}`로 돌려준다. `ProviderCode`는 소문자·숫자·`_`·`-` 64자 이하인 code만 남긴다. 제공자 message, requestId, data, 헤더는 버린다.
 - 응답: 성공 envelope에는 null이 아닌 `result`가 있어야 하고 뒤에 다른 JSON이 오면 안 된다. 알 수 없는 필드는 허용한다.

@@ -6,7 +6,7 @@ Scope: 자격증명, 실제 토스 호출, 저장·대조·CLI·route 없이 토
 
 ## Contract
 
-- `NewClient(clientID, clientSecret, aliasKey)`는 32바이트 이상의 alias key를 요구한다. 계좌번호와 주문 ID는 결과에 원문으로 남지 않고 HMAC alias(`toss_account_…`, `toss_order_…`)로만 나간다. 마스킹 계좌는 끝 4자리만 보인다.
+- `NewClient(Config)`는 32바이트 이상의 alias key를 요구한다. 계좌번호와 주문 ID는 결과에 원문으로 남지 않고 HMAC alias(`toss_account_…`, `toss_order_…`)로만 나간다. 마스킹 계좌는 끝 4자리만 보인다.
 - `Snapshot(ctx)`는 `GET /api/v1/accounts`에서 `BROKERAGE` 계좌가 정확히 하나일 때만 진행한다. 알 수 없는 계좌 유형은 건너뛴다. BROKERAGE가 없거나 둘 이상이면 거절하고, 계좌번호(숫자 8~20자리)나 `accountSeq`(양의 정수)가 잘못되면 거절한다. 그 `accountSeq`를 `X-Tossinvest-Account` 헤더로 `GET /api/v1/holdings`와 `GET /api/v1/orders?status=OPEN`을 읽는다.
 - 범위는 KR/KRW다. US/USD 보유와, 6자리 숫자 KRX 코드가 아닌 USD 주문은 건너뛴다. 그 밖의 시장·통화 조합(US/KRW, KRX 코드의 USD 주문 등)이나 6자리 숫자가 아닌 KR 종목은 조용히 빼지 않고 거절한다(대조에서 포지션이 사라지는 것을 막는다).
 - `exchange=KRX`는 키움과 뜻이 다르다. 키움은 KRX 주문만 걸러 읽지만, 토스는 국내 주문에 SOR(통합) 설정을 요구하므로 보유와 대기 주문에 NXT 체결분이 섞일 수 있다. 토스 응답에는 거래소 필드가 없다.
