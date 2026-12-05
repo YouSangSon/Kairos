@@ -72,7 +72,7 @@ func runHistoryDepth(ctx context.Context, args []string, out io.Writer, config C
 	if err != nil {
 		return err
 	}
-	if depth.FetchedAt.Before(depth.FetchStartedAt) {
+	if depth.FetchedAt.Round(0).Before(depth.FetchStartedAt.Round(0)) {
 		return errors.New("market history depth clock moved backwards")
 	}
 	end := func(value adapter.HistoryEnd) historyDepthEnd {
