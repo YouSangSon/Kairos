@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"omni-folio/services/core/internal/providers/keychain"
 	"os/exec"
 	"runtime"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -74,35 +74,13 @@ func ReadMockSecret(ctx context.Context) ([]byte, error) {
 	return readKiwoomMockKeychain(ctx, runtime.GOOS, exec.CommandContext)
 }
 
-func readKiwoomMockKeychain(ctx context.Context, goos string, command func(context.Context, string, ...string) *exec.Cmd) ([]byte, error) {
-	if goos != "darwin" {
+func readKiwoomMockKeychain(ctx context.Context, goos string, command keychain.Command) ([]byte, error) {
+	raw, err := keychain.Read(ctx, goos, command, "com.omni-folio.kiwoom.mock.readonly.v1", "credentials", kiwoomMockSecretLimit, kiwoomCallTimeout)
+	switch {
+	case errors.Is(err, keychain.ErrUnsupportedPlatform):
 		return nil, errors.New("kiwoom mock sync requires macOS Keychain")
-	}
-	callCtx, cancel := context.WithTimeout(ctx, kiwoomCallTimeout)
-	defer cancel()
-	output := &kiwoomMockSecretOutput{cancel: cancel}
-	cmd := command(callCtx, "/usr/bin/security", "find-generic-password", "-s", "com.omni-folio.kiwoom.mock.readonly.v1", "-a", "credentials", "-w")
-	cmd.Stdout, cmd.Stderr, cmd.WaitDelay = output, io.Discard, time.Second
-	if err := cmd.Run(); err != nil {
-		clear(output.raw)
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
+	case errors.Is(err, keychain.ErrUnavailable):
 		return nil, errors.New("kiwoom mock Keychain record is unavailable")
 	}
-	return output.raw, nil
-}
-
-type kiwoomMockSecretOutput struct {
-	raw    []byte
-	cancel context.CancelFunc
-}
-
-func (w *kiwoomMockSecretOutput) Write(p []byte) (int, error) {
-	if len(p) > kiwoomMockSecretLimit-len(w.raw) {
-		w.cancel()
-		return 0, errors.New("kiwoom mock Keychain record is too large")
-	}
-	w.raw = append(w.raw, p...)
-	return len(p), nil
+	return raw, err
 }

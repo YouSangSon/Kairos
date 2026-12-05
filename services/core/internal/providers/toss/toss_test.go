@@ -257,7 +257,7 @@ func TestTossGetRejectsNullResultForListDestinations(t *testing.T) {
 
 func TestTossRejectsInvalidConfiguration(t *testing.T) {
 	for _, credentials := range [][2]string{{"", "secret"}, {"id", ""}} {
-		if _, err := NewClient(credentials[0], credentials[1], syntheticAliasKey); err == nil {
+		if _, err := NewClient(Config{ClientID: credentials[0], ClientSecret: credentials[1], AliasKey: syntheticAliasKey}); err == nil {
 			t.Fatalf("accepted credentials %q", credentials)
 		} else {
 			assertTossErrorKind(t, err, "invalid_config")
@@ -270,12 +270,13 @@ func TestTossRejectsInvalidConfiguration(t *testing.T) {
 
 func newSyntheticClient(t *testing.T, transport http.RoundTripper) *Client {
 	t.Helper()
-	client, err := NewClient(syntheticClientID, syntheticClientSecret, syntheticAliasKey)
+	client, err := NewClient(Config{
+		ClientID: syntheticClientID, ClientSecret: syntheticClientSecret, AliasKey: syntheticAliasKey,
+		Transport: transport, Now: func() time.Time { return time.Date(2026, 3, 25, 6, 0, 0, 0, time.UTC) },
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	client.transport = transport
-	client.now = func() time.Time { return time.Date(2026, 3, 25, 6, 0, 0, 0, time.UTC) }
 	return client
 }
 

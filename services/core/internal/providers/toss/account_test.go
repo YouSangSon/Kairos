@@ -106,7 +106,7 @@ func TestTossSnapshotAliasesDependOnTheAliasKey(t *testing.T) {
 	if first.AccountRef == second.AccountRef || len(first.AccountRef) != len("toss_account_")+24 {
 		t.Fatalf("refs=%s %s", first.AccountRef, second.AccountRef)
 	}
-	if _, err := NewClient(syntheticClientID, syntheticClientSecret, make([]byte, 31)); err == nil {
+	if _, err := NewClient(Config{ClientID: syntheticClientID, ClientSecret: syntheticClientSecret, AliasKey: make([]byte, 31)}); err == nil {
 		t.Fatal("accepted a short alias key")
 	}
 }

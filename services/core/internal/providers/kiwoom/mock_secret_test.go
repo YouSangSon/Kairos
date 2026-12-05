@@ -33,7 +33,7 @@ func TestKiwoomMockSyncKeychainFixedCommandAndClosedOutput(t *testing.T) {
 				if err != nil || !bytes.Equal(raw, mockSyncSecret("9876543210")) {
 					t.Fatalf("synthetic Keychain record rejected: %v", err)
 				}
-			} else if err == nil || len(raw) != 0 || strings.Contains(err.Error(), "private") || strings.Contains(err.Error(), "9876543210") {
+			} else if err == nil || err.Error() != "kiwoom mock Keychain record is unavailable" || ctx.Err() != nil || len(raw) != 0 || strings.Contains(err.Error(), "private") || strings.Contains(err.Error(), "9876543210") {
 				t.Fatalf("failed/oversized Keychain result leaked private output: %v", err)
 			}
 		})
