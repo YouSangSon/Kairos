@@ -631,6 +631,22 @@ mkdir -p -m 700 data/candles
 
 `-provider`는 `toss` 또는 `kiwoom-mock`, `-interval`은 `1d` 또는 `1m`입니다. 토스는 `AAPL` 같은 미국 티커도 받습니다. 요청마다 탐색 구간을 절반으로 줄이므로 한 번 실행에 최대 40회 안팎을 요청하며, 프로세스 안에서 요청 간격은 1초 이상입니다. 출력 JSON의 `oldest`가 가장 오래된 봉입니다. 토스는 실행마다 새 토큰을 받으며 같은 client ID의 이전 토큰은 무효가 됩니다. `oldest_at_search_floor`가 `true`이면 1970-01-01 이전에도 봉이 있어 실제 시작을 알 수 없습니다. 제공자는 보관 기간을 바꿀 수 있으므로 결과는 조회 시점의 관찰입니다. [탐색 계약과 검증 범위](gates/g4ad-market-history-depth.md)
 
+### KRX 일별 시세 원문 저장
+
+백테스트용 국내 일봉 이력을 쌓습니다. KRX OPEN API의 일별매매정보·종목기본정보·지수 시세를 기준일마다 한 번 받아, 응답 원문과 출처를 원장 DB 밖의 별도 폴더에 저장합니다. 가격은 수정주가가 아니라 그날 공시된 원가격입니다.
+
+[KRX Data Marketplace](https://openapi.krx.co.kr)에서 인증키를 받고 쓸 API마다 이용 신청을 합니다. macOS 키체인 접근에서 일반 암호 항목을 만듭니다. 서비스는 `com.omni-folio.krx.openapi.v1`, 계정은 `credentials`입니다. 암호에는 `{"schema_version":"krx-openapi.v1","auth_key":"<인증키>"}`처럼 두 필드만 가진 JSON을 저장합니다. 인증키는 1년마다 갱신합니다.
+
+```sh
+mkdir -m 700 -p ~/omni-folio-history
+(cd services/core && go run . krx-daily-collect \
+  -store ~/omni-folio-history -dataset stk_bydd_trd -from 20100104 -to 20101231)
+```
+
+`-dataset`은 일별매매정보 `stk_bydd_trd`(유가증권)·`ksq_bydd_trd`(코스닥)·`knx_bydd_trd`(코넥스), 종목기본정보 `stk_isu_base_info`·`ksq_isu_base_info`·`knx_isu_base_info`, 지수 `krx_dd_trd`·`kospi_dd_trd`·`kosdaq_dd_trd` 중 하나입니다. 범위의 평일을 오래된 날부터 받고, 이미 저장한 기준일은 건너뛰므로 같은 명령을 다시 실행하면 멈춘 곳부터 이어 갑니다. 행이 없는 응답은 기준일이 14일 이상 지났고 같은 실행에서 그 뒤 평일에 행이 있을 때만 휴장일로 저장합니다. 그 전에는 저장하지 않고 다음 실행에서 다시 묻습니다(`pending`). 빈 응답이 7평일 연속이면 아무것도 저장하지 않고 멈춥니다. `-to`는 오늘(KST)보다 앞이어야 합니다. 키당 하루 10,000회 한도를 넘지 않도록 폴더의 호출 장부가 하루 9,500회에서 멈추고, `-max-calls`(기본 1,000)가 실행 한 번의 상한입니다. 요청 간격은 0.2초 이상입니다. 출력 JSON의 `stop_reason`이 `failed`이면 `failed_bas_dd`와 `failure_kind`를 보고 원인을 확인한 뒤 다시 실행합니다. 저장한 파일은 덮어쓰지 않으므로 다시 받으려면 그 파일을 지웁니다. 이 폴더는 `backup` 대상이 아닙니다.
+
+대량 수집 전에 휴장일과 다음 영업일(`-from 20100215 -to 20100216`)을 받아 `stored_empty`와 `stored_with_rows`가 각각 1인지 확인합니다. 종목기본정보는 서로 먼 두 기준일 파일의 `body_sha256`이 다른지 확인합니다. 같으면 KRX가 기준일을 무시하고 현재 목록을 준다는 뜻이므로 과거 분석에 쓰지 않습니다. [저장 형식과 검증 범위](gates/g3ao-market-history-store.md)
+
 ### 저장한 일봉으로 비용 차감 연구 실행
 
 위 일봉 capture를 기존 SMA 후보 탐색·walk-forward·최종 holdout 계산에 사용합니다. 마지막 봉은 같은 capture 안에 더 늦은 봉이 없어 완료를 확인할 수 없으므로 표시만 하고 연구 수치에서 뺍니다. v2 설정만 지원하며 행 수가 train·validation·holdout 합계보다 정확히 1 많아야 합니다. 아래 설정은 121행이 필요하므로 공개 1행 capture 예제로는 실행되지 않습니다.

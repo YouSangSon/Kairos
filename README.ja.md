@@ -631,6 +631,22 @@ mkdir -p -m 700 data/candles
 
 `-provider` は `toss` または `kiwoom-mock`、`-interval` は `1d` または `1m` です。トスは `AAPL` のような米国ティッカーも受け付けます。リクエストごとに探索範囲を半分にするため、1 回の実行で最大 40 回前後をリクエストし、プロセス内のリクエスト間隔は 1 秒以上です。出力 JSON の `oldest` が最も古い足です。トスは実行ごとに新しいトークンを発行し、同じ client ID の以前のトークンは無効になります。`oldest_at_search_floor` が `true` の場合は 1970-01-01 より前にも足があり、実際の開始は不明です。提供元は保管期間を変更できるため、結果は照会時点の観測です。[探索の契約と検証範囲](gates/g4ad-market-history-depth.md)
 
+### KRX 日次相場の原文保存
+
+バックテスト用の韓国日足履歴を蓄積します。KRX OPEN API の日次売買情報・銘柄基本情報・指数相場を基準日ごとに 1 回取得し、応答の原文と出所を台帳 DB とは別のフォルダーに保存します。価格は修正株価ではなく、その日に公表された元の価格です。
+
+[KRX Data Marketplace](https://openapi.krx.co.kr) で認証キーを取得し、使う API ごとに利用申請をします。macOS のキーチェーンアクセスで汎用パスワード項目を作ります。サービスは `com.omni-folio.krx.openapi.v1`、アカウントは `credentials` です。パスワードには `{"schema_version":"krx-openapi.v1","auth_key":"<認証キー>"}` のように 2 フィールドだけを持つ JSON を保存します。認証キーは 1 年ごとに更新します。
+
+```sh
+mkdir -m 700 -p ~/omni-folio-history
+(cd services/core && go run . krx-daily-collect \
+  -store ~/omni-folio-history -dataset stk_bydd_trd -from 20100104 -to 20101231)
+```
+
+`-dataset` は日次売買情報 `stk_bydd_trd`（有価証券）・`ksq_bydd_trd`（KOSDAQ）・`knx_bydd_trd`（KONEX）、銘柄基本情報 `stk_isu_base_info`・`ksq_isu_base_info`・`knx_isu_base_info`、指数 `krx_dd_trd`・`kospi_dd_trd`・`kosdaq_dd_trd` のいずれかです。範囲内の平日を古い日から取得し、保存済みの基準日は飛ばすため、同じコマンドを再実行すると止まったところから続けます。行のない応答は、基準日から 14 日以上経ち、同じ実行でその後の平日に行のある応答を受け取った場合だけ休場日として保存します。それまでは保存せず次回の実行で再度問い合わせます（`pending`）。空の応答が 7 平日続くと、何も保存せずに止まります。`-to` は今日（KST）より前でなければなりません。キーあたり 1 日 10,000 回の上限を超えないよう、フォルダーの呼び出し台帳が 1 日 9,500 回で止まり、`-max-calls`（既定 1,000）が 1 回の実行の上限です。リクエスト間隔は 0.2 秒以上です。出力 JSON の `stop_reason` が `failed` の場合は `failed_bas_dd` と `failure_kind` を見て原因を確認してから再実行します。保存したファイルは上書きしないため、取り直すにはそのファイルを削除します。このフォルダーは `backup` の対象外です。
+
+大量取得の前に休場日と翌営業日（`-from 20100215 -to 20100216`）を取得し、`stored_empty` と `stored_with_rows` がそれぞれ 1 であることを確認します。銘柄基本情報は、離れた 2 つの基準日のファイルの `body_sha256` が異なることを確認します。同じなら KRX が基準日を無視して現在の一覧を返しているため、過去の分析には使いません。[保存形式と検証範囲](gates/g3ao-market-history-store.md)
+
 ### 保存した日足でコスト控除後の研究を実行
 
 上記の日足 capture を既存の SMA 候補探索・walk-forward・最終 holdout 計算に使います。最後の足は同じ capture 内に後続の足がなく完成を推定できないため、表示のみとし研究の数値から除外します。v2 設定のみを受け付け、行数は train・validation・holdout の合計よりちょうど1行多い必要があります。以下の設定には121行が必要なため、公開の1行 capture 例では実行できません。

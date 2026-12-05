@@ -631,6 +631,22 @@ Toss 需要在 macOS 钥匙串访问中准备一个通用密码项目。服务�
 
 `-provider` 为 `toss` 或 `kiwoom-mock`，`-interval` 为 `1d` 或 `1m`。Toss 也接受 `AAPL` 等美国代码。每次请求都会把搜索区间缩小一半，因此一次运行最多约 40 次请求，进程内请求间隔至少 1 秒。输出 JSON 中的 `oldest` 为最早的 K 线。Toss 每次运行都会签发新令牌，同一 client ID 的旧令牌随之失效。`oldest_at_search_floor` 为 `true` 时，1970-01-01 之前也有 K 线，实际起点未知。提供方可能更改保存期限，因此结果是查询时的观测。[搜索契约与验证范围](gates/g4ad-market-history-depth.md)
 
+### 保存 KRX 每日行情原文
+
+为回测积累韩国日线历史。该命令按基准日（`basDd`）各获取一次 KRX OPEN API 的每日交易信息、证券基本信息和指数行情，并把响应原文及来源保存在账本数据库之外的独立文件夹中。价格是当天公布的原始价格，不是复权价格。
+
+在 [KRX Data Marketplace](https://openapi.krx.co.kr) 获取认证密钥，并为要使用的每个 API 申请使用。在 macOS 钥匙串访问中创建通用密码项目。服务为 `com.omni-folio.krx.openapi.v1`，账户为 `credentials`。密码保存为仅含两个字段的 JSON，例如 `{"schema_version":"krx-openapi.v1","auth_key":"<认证密钥>"}`。认证密钥每年需要更新。
+
+```sh
+mkdir -m 700 -p ~/omni-folio-history
+(cd services/core && go run . krx-daily-collect \
+  -store ~/omni-folio-history -dataset stk_bydd_trd -from 20100104 -to 20101231)
+```
+
+`-dataset` 为每日交易信息 `stk_bydd_trd`（KOSPI）、`ksq_bydd_trd`（KOSDAQ）、`knx_bydd_trd`（KONEX），证券基本信息 `stk_isu_base_info`、`ksq_isu_base_info`、`knx_isu_base_info`，或指数 `krx_dd_trd`、`kospi_dd_trd`、`kosdaq_dd_trd` 之一。命令从最早的日期开始获取范围内的工作日，并跳过已保存的基准日，因此再次运行同一命令会从停止处继续。没有数据行的响应只有在基准日已过去 14 天以上、且同一次运行中之后的工作日返回了数据行时，才作为休市日保存；在此之前不保存，下次运行时重新查询（`pending`）。连续 7 个工作日为空响应时，不保存任何内容并停止。`-to` 必须早于今天（KST）。为不超过每个密钥每天 10,000 次的上限，文件夹中的调用账本在每天 9,500 次时停止，`-max-calls`（默认 1,000）是单次运行的上限。请求间隔至少 0.2 秒。输出 JSON 的 `stop_reason` 为 `failed` 时，查看 `failed_bas_dd` 和 `failure_kind`，确认原因后再运行。已保存的文件不会被覆盖，要重新获取请删除该文件。`backup` 命令不包含此文件夹。
+
+大批量获取前，先获取一个休市日及其后的交易日（`-from 20100215 -to 20100216`），确认 `stored_empty` 和 `stored_with_rows` 各为 1。对于证券基本信息，确认两个相距较远的基准日文件的 `body_sha256` 不同。如果相同，说明 KRX 忽略基准日并返回当前列表，这些文件不能用于历史分析。[存储格式与验证范围](gates/g3ao-market-history-store.md)
+
 ### 使用已保存的日线运行扣除成本的研究
 
 将上述日线 capture 用于现有 SMA 参数搜索、walk-forward 和最终 holdout 计算。最后一根 K 线在同一 capture 中没有更晚的 K 线可用于推断其已完成，因此仅用于显示，不计入研究数值。仅支持 v2 配置，行数必须恰好比 train、validation、holdout 的总数多 1。以下配置需要121行，公开的单行 capture 示例不足以运行。
