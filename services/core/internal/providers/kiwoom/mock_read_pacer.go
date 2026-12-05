@@ -2,6 +2,7 @@ package kiwoom
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 )
@@ -32,6 +33,28 @@ func WaitMockRead(ctx context.Context, delay time.Duration) error {
 		return nil
 	}
 }
+
+// Wait takes the next one-second slot for a provider client that paces itself
+// through a callback instead of this package's transport.
+func (p *MockReadPacer) Wait(ctx context.Context) error {
+	if !p.valid() {
+		return errors.New("mock read pacer is unavailable")
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case p.gate <- struct{}{}:
+	}
+	defer func() { <-p.gate }()
+	if delay := p.next.Sub(p.now()); delay > 0 {
+		if err := p.wait(ctx, delay); err != nil {
+			return err
+		}
+	}
+	p.next = p.now().Add(time.Second)
+	return ctx.Err()
+}
+
 func (p *MockReadPacer) roundTrip(request *http.Request, base http.RoundTripper) (*http.Response, error) {
 	select {
 	case <-request.Context().Done():

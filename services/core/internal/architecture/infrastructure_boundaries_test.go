@@ -79,6 +79,7 @@ func TestAllowedOuterInfrastructure(t *testing.T) {
 		"modules/ledger/internal/adapters/cli/a.go":          `package cli;import _ "omni-folio/services/core/internal/files/private";import _ "omni-folio/services/core/internal/modules/ledger/construction"`,
 		"modules/marketdata/internal/adapters/provider/a.go": `package provider;import sdk "omni-folio/services/core/internal/providers/kiwoom";func use(){_ = sdk.ReadMockSecret;_ = sdk.DecodeMockCredentials;_ = sdk.NewMockCandles}`,
 		"modules/ledger/internal/adapters/provider/a.go":     `package provider;import sdk "omni-folio/services/core/internal/providers/kiwoom";func use(){_ = sdk.NewMockSnapshot}`,
+		"modules/marketdata/internal/adapters/provider/b.go": `package provider;import "omni-folio/services/core/internal/providers/toss";func use(){_ = toss.ReadSecret;_ = toss.DecodeCredentials;_ = toss.NewClient}`,
 		"composition/core.go":                                `package composition;import _ "omni-folio/services/core/internal/files/private";import _ "omni-folio/services/core/internal/modules/ledger/construction"`,
 		"modules/ledger/construction/cli.go":                 `package construction;import "context";type Session interface{Close()error};type CLIResources interface{OpenReadOnly(context.Context,string)(Session,error)}`,
 	}

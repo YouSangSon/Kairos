@@ -76,16 +76,32 @@ type Client struct {
 	tokenExpiresAt time.Time
 }
 
+// Config holds the credentials and the network seam. A nil Transport or Now
+// keeps http.DefaultTransport or time.Now.
+type Config struct {
+	ClientID, ClientSecret string
+	AliasKey               []byte
+	Transport              http.RoundTripper
+	Now                    func() time.Time
+}
+
 // NewClient needs an alias key of at least 32 bytes; account numbers and order
 // IDs leave the client only as keyed HMAC aliases.
-func NewClient(clientID, clientSecret string, aliasKey []byte) (*Client, error) {
-	if clientID == "" || clientSecret == "" || len(aliasKey) < 32 {
+func NewClient(config Config) (*Client, error) {
+	if config.ClientID == "" || config.ClientSecret == "" || len(config.AliasKey) < 32 {
 		return nil, &TossError{Kind: "invalid_config"}
 	}
-	return &Client{
-		clientID: clientID, clientSecret: clientSecret, aliasKey: append([]byte(nil), aliasKey...),
-		transport: http.DefaultTransport, now: time.Now,
-	}, nil
+	client := &Client{
+		clientID: config.ClientID, clientSecret: config.ClientSecret, aliasKey: append([]byte(nil), config.AliasKey...),
+		transport: config.Transport, now: config.Now,
+	}
+	if client.transport == nil {
+		client.transport = http.DefaultTransport
+	}
+	if client.now == nil {
+		client.now = time.Now
+	}
+	return client, nil
 }
 
 func (c *Client) get(ctx context.Context, operation, path string, query url.Values, account http.Header, destination any) error {

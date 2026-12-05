@@ -167,7 +167,7 @@ func moduleImportViolation(relative, name string) string {
 			return "module root must use a fixed construction entrypoint file"
 		}
 	case "adapters":
-		if name == internalPrefix+"codec" || name == internalPrefix+"providers/kiwoom" || name == internalPrefix+"transport/httpjson" || name == internalPrefix+"files/private" {
+		if name == internalPrefix+"codec" || name == internalPrefix+"providers/kiwoom" || name == internalPrefix+"providers/toss" || name == internalPrefix+"transport/httpjson" || name == internalPrefix+"files/private" {
 			return ""
 		}
 		if strings.HasPrefix(name, internalPrefix) && target == "" && name != internalPrefix+"exact" && !strings.HasPrefix(name, internalPrefix+"storage/") {

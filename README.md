@@ -618,6 +618,19 @@ mkdir -p -m 700 data/candles
 
 중단 후 이어서 수집하려면 먼저 `mkdir -m 700 data/candles/run-001`로 작업 폴더를 만드세요. 위 명령을 `kiwoom-mock-candles-resume`으로 바꾸고 `-work ../../data/candles/run-001`을 추가합니다. 재실행하면 같은 기준일로 저장한 페이지를 다시 확인한 뒤 새 봉을 수집합니다. 완료한 관찰은 새 출력 경로에 오프라인으로 다시 저장할 수 있습니다. [재시작과 원천 정정 처리](docs/architecture/production-and-improvement.md#resumable-candles)
 
+### 제공자의 과거 데이터 깊이 측정
+
+토스와 키움 모의 서버가 가장 오래된 봉을 언제부터 주는지 확인합니다. 시세만 읽고 아무것도 저장하지 않습니다.
+
+토스는 macOS 키체인 접근에서 일반 암호 항목을 준비합니다. 서비스는 `com.omni-folio.toss.readonly.v1`, 계정은 `credentials`입니다. 암호에는 `schema_version`(`toss-read.v1`), `client_id`, `client_secret`, `alias_key_base64`(32바이트의 표준 Base64) 네 필드만 가진 JSON을 저장합니다. 키움 모의는 위의 키움 항목을 그대로 씁니다.
+
+```sh
+(cd services/core && go run . market-history-depth \
+  -provider toss -symbol 005930 -interval 1d)
+```
+
+`-provider`는 `toss` 또는 `kiwoom-mock`, `-interval`은 `1d` 또는 `1m`입니다. 토스는 `AAPL` 같은 미국 티커도 받습니다. 요청마다 탐색 구간을 절반으로 줄이므로 한 번 실행에 최대 40회 안팎을 요청하며, 프로세스 안에서 요청 간격은 1초 이상입니다. 출력 JSON의 `oldest`가 가장 오래된 봉입니다. 토스는 실행마다 새 토큰을 받으며 같은 client ID의 이전 토큰은 무효가 됩니다. `oldest_at_search_floor`가 `true`이면 1970-01-01 이전에도 봉이 있어 실제 시작을 알 수 없습니다. 제공자는 보관 기간을 바꿀 수 있으므로 결과는 조회 시점의 관찰입니다. [탐색 계약과 검증 범위](gates/g4ad-market-history-depth.md)
+
 ### 저장한 일봉으로 비용 차감 연구 실행
 
 위 일봉 capture를 기존 SMA 후보 탐색·walk-forward·최종 holdout 계산에 사용합니다. 마지막 봉은 같은 capture 안에 더 늦은 봉이 없어 완료를 확인할 수 없으므로 표시만 하고 연구 수치에서 뺍니다. v2 설정만 지원하며 행 수가 train·validation·holdout 합계보다 정확히 1 많아야 합니다. 아래 설정은 121행이 필요하므로 공개 1행 capture 예제로는 실행되지 않습니다.
